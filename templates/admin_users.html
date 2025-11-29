@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Manage Users - AutoMark{% endblock %}
+
+{% block content %}
+
+<div class="container-fluid py-4" >
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-users-cog me-3 text-primary"></i>
+                        Manage Users
+                    </h1>
+                    <p class="text-muted mb-0">Review and approve teacher registrations</p>
+                </div>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-lg">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        {% set pending_count = users|selectattr('8', 'equalto', 'pending')|list|length %}
+        {% set approved_count = users|selectattr('8', 'equalto', 'approved')|list|length %}
+        {% set rejected_count = users|selectattr('8', 'equalto', 'rejected')|list|length %}
+        
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-warning"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Approved</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ approved_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-success"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Rejected</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ rejected_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-times-circle fa-2x text-danger"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ users|length }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-info"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-chalkboard-teacher me-2"></i>
+                Teacher Accounts
+            </h6>
+            <div class="dropdown no-arrow">
+                <a class="dropdown-toggle" href="#" role="button" id="dropdownMenuLink"
+                   data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-ellipsis-v fa-sm fa-fw text-gray-400"></i>
+                </a>
+                <div class="dropdown-menu dropdown-menu-right shadow animated--fade-in"
+                     aria-labelledby="dropdownMenuLink">
+                    <div class="dropdown-header">Export Options:</div>
+                    <a class="dropdown-item" href="#"><i class="fas fa-file-csv fa-sm fa-fw mr-2 text-gray-400"></i> CSV</a>
+                    <a class="dropdown-item" href="#"><i class="fas fa-file-pdf fa-sm fa-fw mr-2 text-gray-400"></i> PDF</a>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if users %}
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover" id="dataTable" width="100%" cellspacing="0">
+                        <thead class="table-dark">
+                            <tr>
+                                <th><i class="fas fa-user me-1"></i>Full Name</th>
+                                <th><i class="fas fa-at me-1"></i>Username</th>
+                                <th><i class="fas fa-envelope me-1"></i>Email</th>
+                                <th><i class="fas fa-id-badge me-1"></i>Teacher ID</th>
+                                <th><i class="fas fa-traffic-light me-1"></i>Status</th>
+                                <th><i class="fas fa-calendar me-1"></i>Registration Date</th>
+                                <th><i class="fas fa-cogs me-1"></i>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in users %}
+                            <tr class=" bg-opacity-10">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-3">
+                                            <span class="text-white font-weight-bold">{{ user[5][0]|upper }}</span>
+                                        </div>
+                                        <strong>{{ user[5] }}</strong>
+                                    </div>
+                                </td>
+                                <td>
+                                    <code class="bg-light px-2 py-1 rounded">{{ user[1] }}</code>
+                                </td>
+                                <td>
+                                    <a href="mailto:{{ user[2] }}" class="text-decoration-none">
+                                        {{ user[2] }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info bg-gradient px-3 py-2">
+                                        <i class="fas fa-id-card me-1"></i>{{ user[4] }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if user[8] == 'pending' %}
+                                        <span class="badge bg-warning bg-gradient px-3 py-2">
+                                            <i class="fas fa-hourglass-half me-1"></i>Pending
+                                        </span>
+                                    {% elif user[8] == 'approved' %}
+                                        <span class="badge bg-success bg-gradient px-3 py-2">
+                                            <i class="fas fa-check-circle me-1"></i>Approved
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-danger bg-gradient px-3 py-2">
+                                            <i class="fas fa-times-circle me-1"></i>Rejected
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-muted">
+                                        <i class="fas fa-calendar-day me-1"></i>
+                                        {{ user[9][:10] }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if user[8] == 'pending' %}
+                                        <div class="btn-group" role="group">
+                                            <a href="{{ url_for('approve_user', user_id=user[0]) }}" 
+                                               class="btn btn-success btn-sm" 
+                                               onclick="return confirm('Are you sure you want to approve this user?')">
+                                                <i class="fas fa-check me-1"></i>Approve
+                                            </a>
+                                            <a href="{{ url_for('reject_user', user_id=user[0]) }}" 
+                                               class="btn btn-danger btn-sm"
+                                               onclick="return confirm('Are you sure you want to reject this user?')">
+                                                <i class="fas fa-times me-1"></i>Reject
+                                            </a>
+                                        </div>
+                                    {% else %}
+                                        <div class="text-center">
+                                            <span class="badge bg-secondary bg-gradient px-3 py-2">
+                                                <i class="fas fa-check-double me-1"></i>Processed
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="fas fa-users fa-5x text-muted opacity-50"></i>
+                    </div>
+                    <h4 class="text-muted mb-3">No Users Found</h4>
+                    <p class="text-muted mb-4">There are currently no teacher registrations to review.</p>
+                    <div class="alert alert-info" role="alert">
+                        <i class="fas fa-info-circle me-2"></i>
+                        New teacher registrations will appear here for your review and approval.
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+/* Custom styling for enhanced UI */
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.avatar-sm {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
+.card {
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15) !important;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    font-size: 0.85rem;
+    padding: 1rem 0.75rem;
+}
+
+.table td {
+    padding: 1rem 0.75rem;
+    vertical-align: middle;
+}
+
+.btn-group .btn {
+    font-size: 0.8rem;
+    padding: 0.375rem 0.75rem;
+}
+
+.badge {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+.animated--fade-in {
+    animation: fadeIn 0.15s ease-in;
+}
+
+@keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+}
+
+code {
+    font-size: 0.9em;
+}
+</style>
+{% endblock %}

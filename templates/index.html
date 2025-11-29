@@ -1,0 +1,628 @@
+<!-- templates/index.html -->
+{% extends "base.html" %}
+
+{% block title %}AutoMark - AI-Powered Handwritten Marks Digitization System{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Hero Section */
+    .hero-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .hero-section::before {
+        content: '';
+        position: absolute;
+        width: 200%;
+        height: 200%;
+        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,165.3C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>') no-repeat;
+        bottom: 0;
+        animation: wave 10s linear infinite;
+    }
+    
+    @keyframes wave {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-50%); }
+    }
+    
+    .hero-content {
+        position: relative;
+        z-index: 2;
+    }
+    
+    .hero-title {
+        font-size: 3.5rem;
+        font-weight: 700;
+        color: white;
+        margin-bottom: 20px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+    
+    .hero-subtitle {
+        font-size: 1.3rem;
+        color: rgba(255,255,255,0.95);
+        margin-bottom: 30px;
+        font-weight: 400;
+    }
+    
+    .answer-sheet-demo {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        position: relative;
+    }
+    
+    .sheet-header {
+        border-bottom: 2px solid #e5e7eb;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .marks-grid {
+        display: grid;
+        gap: 15px;
+    }
+    
+    .mark-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+    }
+    
+    .mark-value {
+        color: #dc2626;
+        font-weight: 600;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .ai-overlay {
+        position: absolute;
+        top: 50%;
+        right: -30px;
+        transform: translateY(-50%);
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 20px;
+        font-size: 12px;
+        animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+        0%, 100% { opacity: 0.8; transform: translateY(-50%) scale(1); }
+        50% { opacity: 1; transform: translateY(-50%) scale(1.05); }
+    }
+    
+    /* Feature Cards */
+    .feature-card {
+        background: white;
+        border-radius: 20px;
+        padding: 30px;
+        height: 100%;
+        transition: all 0.3s ease;
+        border: 2px solid transparent;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        border-color: var(--primary-color);
+    }
+    
+    .feature-icon {
+        width: 70px;
+        height: 70px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        color: white;
+        margin-bottom: 20px;
+    }
+    
+    /* Process Steps */
+    .process-step {
+        text-align: center;
+        padding: 30px;
+        position: relative;
+    }
+    
+    .process-step::after {
+        content: '';
+        position: absolute;
+        top: 40px;
+        right: -50%;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(90deg, var(--primary-color), transparent);
+    }
+    
+    .process-step:last-child::after {
+        display: none;
+    }
+    
+    .step-number {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+        font-weight: 700;
+        margin: 0 auto 20px;
+        box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    }
+    
+    /* Tech Stack */
+    .tech-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        border: 2px solid #e5e7eb;
+    }
+    
+    .tech-card:hover {
+        transform: scale(1.05);
+        border-color: var(--primary-color);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    
+    .tech-icon {
+        font-size: 50px;
+        margin-bottom: 15px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    
+    /* Project Info Section */
+    .project-info {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 60px 0;
+        border-radius: 30px;
+        margin: 50px 0;
+        color: white;
+    }
+    
+    @media (max-width: 768px) {
+        .hero-title {
+            font-size: 2.5rem;
+        }
+        
+        .process-step::after {
+            display: none;
+        }
+        
+        .ai-overlay {
+            display: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 hero-content" data-aos="fade-right">
+                <h1 class="hero-title">AutoMark</h1>
+                <p class="hero-subtitle">AI-Powered Real-Time Handwritten Marks Digitization System</p>
+                <p class="text-white mb-4">
+                    A comprehensive college project that transforms the traditional grading process using cutting-edge AI technology. 
+                    Automatically extract and digitize handwritten marks from answer sheets using OpenAI models, advanced OCR, and Machine Learning algorithms.
+                </p>
+                <div class="d-flex gap-3 flex-wrap">
+                    {% if not session.user_id %}
+                        <a href="{{ url_for('signup') }}" class="btn btn-light btn-lg px-4">
+                            <i class="fas fa-rocket me-2"></i>Get Started
+                        </a>
+                        <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg px-4">
+                            <i class="fas fa-sign-in-alt me-2"></i>Login
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-light btn-lg px-4">
+                            <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                        </a>
+                    {% endif %}
+                </div>
+                <div class="mt-4">
+                    <span class="badge bg-light text-dark me-2 p-2"><i class="fas fa-graduation-cap text-primary me-1"></i>College Project</span>
+                    <span class="badge bg-light text-dark p-2"><i class="fas fa-brain text-success me-1"></i>AI/ML Powered</span>
+                </div>
+            </div>
+            <div class="col-lg-6" data-aos="fade-left">
+                <div class="answer-sheet-demo">
+                    <div class="sheet-header">
+                        <h5 class="text-dark mb-2">Answer Sheet - Mathematics</h5>
+                        <div class="d-flex justify-content-between text-muted small">
+                            <span><i class="fas fa-user me-1"></i>Roll No: 2024CS101</span>
+                            <span><i class="fas fa-calendar me-1"></i>Date: 15/08/2025</span>
+                        </div>
+                    </div>
+                    <div class="marks-grid">
+                        <div class="mark-item">
+                            <span>Question 1(a)</span>
+                            <span class="mark-value">8/10</span>
+                        </div>
+                        <div class="mark-item">
+                            <span>Question 1(b)</span>
+                            <span class="mark-value">7/10</span>
+                        </div>
+                        <div class="mark-item">
+                            <span>Question 2(a)</span>
+                            <span class="mark-value">9/10</span>
+                        </div>
+                        <div class="mark-item">
+                            <span>Question 2(b)</span>
+                            <span class="mark-value">6/10</span>
+                        </div>
+                        <div class="mark-item">
+                            <span>Question 3</span>
+                            <span class="mark-value">15/20</span>
+                        </div>
+                    </div>
+                    <div class="ai-overlay">
+                        <i class="fas fa-magic me-1"></i>AI Processing
+                    </div>
+                    <div class="mt-3 pt-3 border-top text-center">
+                        <strong class="text-primary">Total: 45/60</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5" id="features">
+    <div class="container">
+        <div class="text-center mb-5" data-aos="fade-up">
+            <h2 class="display-5 fw-bold">Key Features</h2>
+            <p class="lead text-muted">Comprehensive solution for digitizing handwritten marks</p>
+        </div>
+        
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="100">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <h4>OpenAI Integration</h4>
+                    <p class="text-muted">Leverages OpenAI's advanced models for superior handwriting recognition and intelligent mark extraction from answer sheets.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="200">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-eye"></i>
+                    </div>
+                    <h4>Computer Vision OCR</h4>
+                    <p class="text-muted">Advanced Optical Character Recognition using OpenCV and Tesseract for accurate detection of handwritten marks.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="300">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-bolt"></i>
+                    </div>
+                    <h4>Real-Time Processing</h4>
+                    <p class="text-muted">Instant scanning and processing of answer sheets with immediate results and verification capabilities.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="400">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-file-excel"></i>
+                    </div>
+                    <h4>Excel Export</h4>
+                    <p class="text-muted">Automatically generate organized Excel sheets with question-wise and part-wise marks for each student.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="500">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-users-cog"></i>
+                    </div>
+                    <h4>Multi-Teacher Support</h4>
+                    <p class="text-muted">Role-based access control with admin approval system for teacher accounts and subject management.</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="600">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h4>Analytics Dashboard</h4>
+                    <p class="text-muted">Comprehensive analytics with visual insights into marks distribution and class performance metrics.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="py-5 bg-light" id="how-it-works">
+    <div class="container">
+        <div class="text-center mb-5" data-aos="fade-up">
+            <h2 class="display-5 fw-bold">How It Works</h2>
+            <p class="lead text-muted">Simple 4-step process to digitize answer sheets</p>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="100">
+                <div class="process-step">
+                    <div class="step-number">1</div>
+                    <h5>Configure Subject</h5>
+                    <p class="text-muted">Teacher sets up subject details and defines marking pattern (Q1a, Q1b, etc.)</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="200">
+                <div class="process-step">
+                    <div class="step-number">2</div>
+                    <h5>Upload Sheet</h5>
+                    <p class="text-muted">Scan or upload the evaluated answer sheet with handwritten marks</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="300">
+                <div class="process-step">
+                    <div class="step-number">3</div>
+                    <h5>AI Processing</h5>
+                    <p class="text-muted">OpenAI models and OCR algorithms extract marks automatically</p>
+                </div>
+            </div>
+            
+            <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="400">
+                <div class="process-step">
+                    <div class="step-number">4</div>
+                    <h5>Export Results</h5>
+                    <p class="text-muted">Download Excel sheets with all marks organized by roll number</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Technology Stack Section -->
+<section class="py-5" id="technology">
+    <div class="container">
+        <div class="text-center mb-5" data-aos="fade-up">
+            <h2 class="display-5 fw-bold">Technology Stack</h2>
+            <p class="lead text-muted">Built with modern AI and web technologies</p>
+        </div>
+        
+        <div class="row g-4 mb-5">
+            <div class="col-6 col-md-3" data-aos="zoom-in" data-aos-delay="100">
+                <div class="tech-card">
+                    <div class="tech-icon">
+                        <i class="fab fa-python"></i>
+                    </div>
+                    <h6>Python</h6>
+                    <small class="text-muted">Core Backend</small>
+                </div>
+            </div>
+            
+            <div class="col-6 col-md-3" data-aos="zoom-in" data-aos-delay="200">
+                <div class="tech-card">
+                    <div class="tech-icon">
+                        <i class="fas fa-flask"></i>
+                    </div>
+                    <h6>Flask</h6>
+                    <small class="text-muted">Web Framework</small>
+                </div>
+            </div>
+            
+            <div class="col-6 col-md-3" data-aos="zoom-in" data-aos-delay="300">
+                <div class="tech-card">
+                    <div class="tech-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h6>OpenAI</h6>
+                    <small class="text-muted">AI Models</small>
+                </div>
+            </div>
+            
+            <div class="col-6 col-md-3" data-aos="zoom-in" data-aos-delay="400">
+                <div class="tech-card">
+                    <div class="tech-icon">
+                        <i class="fab fa-bootstrap"></i>
+                    </div>
+                    <h6>Bootstrap 5</h6>
+                    <small class="text-muted">UI Framework</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row align-items-center">
+            <div class="col-lg-6" data-aos="fade-right">
+                <h3 class="mb-4">AI & ML Technologies</h3>
+                <div class="mb-3">
+                    <h6><i class="fas fa-check-circle text-success me-2"></i>OpenAI GPT Models</h6>
+                    <p class="text-muted ms-4">Advanced language models for intelligent text recognition and mark extraction</p>
+                </div>
+                <div class="mb-3">
+                    <h6><i class="fas fa-check-circle text-success me-2"></i>Computer Vision (OpenCV)</h6>
+                    <p class="text-muted ms-4">Image preprocessing, enhancement, and segmentation for better OCR accuracy</p>
+                </div>
+                <div class="mb-3">
+                    <h6><i class="fas fa-check-circle text-success me-2"></i>Tesseract OCR</h6>
+                    <p class="text-muted ms-4">Open-source OCR engine for text detection and recognition</p>
+                </div>
+                <div class="mb-3">
+                    <h6><i class="fas fa-check-circle text-success me-2"></i>Pattern Recognition</h6>
+                    <p class="text-muted ms-4">Intelligent algorithms to identify question patterns and marking schemes</p>
+                </div>
+            </div>
+            <div class="col-lg-6" data-aos="fade-left">
+                <div class="card border-0 shadow-lg">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-3">Libraries & Tools</h5>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="badge bg-primary p-2">OpenAI API</span>
+                            <span class="badge bg-info p-2">OpenCV</span>
+                            <span class="badge bg-success p-2">Tesseract</span>
+                            <span class="badge bg-warning p-2">PyTesseract</span>
+                            <span class="badge bg-danger p-2">Pillow/PIL</span>
+                            <span class="badge bg-secondary p-2">NumPy</span>
+                            <span class="badge bg-dark p-2">Pandas</span>
+                            <span class="badge bg-primary p-2">SQLite</span>
+                            <span class="badge bg-info p-2">Flask-Login</span>
+                            <span class="badge bg-success p-2">Werkzeug</span>
+                        </div>
+                        <p class="text-muted mb-0">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Integrated with OpenAI's latest models for superior accuracy in handwriting recognition
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Project Information Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="project-info text-center text-white" data-aos="zoom-in">
+            <h2 class="display-5 fw-bold mb-4">About This Project</h2>
+            <div class="row justify-content-center">
+                <div class="col-lg-8">
+                    <p class="lead mb-4">
+                        AutoMark is an innovative college project that addresses the time-consuming process of manual mark entry. 
+                        By leveraging OpenAI's powerful AI models combined with traditional OCR techniques, we've created a 
+                        solution that can accurately digitize handwritten marks from answer sheets.
+                    </p>
+                    <div class="row text-center">
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-university fa-3x mb-2"></i>
+                            <h5>Academic Project</h5>
+                            <p>Developed as a final year project</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-users fa-3x mb-2"></i>
+                            <h5>Team Effort</h5>
+                            <p>Collaborative development approach</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-award fa-3x mb-2"></i>
+                            <h5>Innovation</h5>
+                            <p>Solving real educational challenges</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefits Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5" data-aos="fade-up">
+            <h2 class="display-5 fw-bold">Project Benefits</h2>
+            <p class="lead text-muted">Advantages of using AutoMark system</p>
+        </div>
+        
+        <div class="row align-items-center">
+            <div class="col-lg-6 mb-4" data-aos="fade-right">
+                <div class="d-flex mb-4">
+                    <div class="flex-shrink-0">
+                        <div class="rounded-circle bg-primary bg-gradient p-3 text-white">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5>Time Efficiency</h5>
+                        <p class="text-muted">Reduces hours of manual data entry to just minutes with automated extraction</p>
+                    </div>
+                </div>
+                
+                <div class="d-flex mb-4">
+                    <div class="flex-shrink-0">
+                        <div class="rounded-circle bg-success bg-gradient p-3 text-white">
+                            <i class="fas fa-check-double fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5>Accuracy</h5>
+                        <p class="text-muted">Minimizes human errors in data entry with AI-powered verification</p>
+                    </div>
+                </div>
+                
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <div class="rounded-circle bg-info bg-gradient p-3 text-white">
+                            <i class="fas fa-database fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h5>Digital Records</h5>
+                        <p class="text-muted">Creates organized digital records for easy access and analysis</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6" data-aos="fade-left">
+                <div class="card border-0 shadow">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-3">System Capabilities</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Processes multiple answer sheets simultaneously</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Recognizes various handwriting styles</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Supports different marking patterns</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Generates detailed reports</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Maintains data privacy and security</li>
+                            <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Easy integration with existing systems</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Initialize animations
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add smooth scrolling to anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

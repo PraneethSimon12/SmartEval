@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+{% block title %}Teacher Dashboard - AutoMark{% endblock %}
+
+{% block content %}
+<div style="margin-left: 30px; margin-right: 30px;">
+
+<!-- Welcome Header -->
+<div class="page-header" style="margin-top: 20px;">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                 style="width: 60px; height: 60px;">
+                <i class="fas fa-chalkboard-teacher fa-lg"></i>
+            </div>
+            <div>
+                <h2 class="mb-1">Welcome, {{ session.full_name }}!</h2>
+                <p class="text-muted mb-0">Manage your digital marking workflow</p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-primary me-2" style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                <i class="fas fa-user-tie me-1"></i>Teacher
+            </span>
+            <div class="text-end">
+                <small class="text-muted d-block">Last Login</small>
+             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4" style="margin-top: 20px;">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card stats-card">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ stats.my_subjects }}</h3>
+                        <p class="mb-0 opacity-75">Available Subjects</p>
+                        <small class="opacity-50">All subjects accessible</small>
+                    </div>
+                    <i class="fas fa-book fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ stats.my_sheets }}</h3>
+                        <p class="mb-0 opacity-75">Processed Sheets</p>
+                        <small class="opacity-50">Total digitized</small>
+                    </div>
+                    <i class="fas fa-file-alt fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #17a2b8 0%, #6f42c1 100%);">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ ((stats.my_sheets / stats.my_subjects) | round(1)) if stats.my_subjects > 0 else 0 }}</h3>
+                        <p class="mb-0 opacity-75">Avg Per Subject</p>
+                        <small class="opacity-50">Sheets processed</small>
+                    </div>
+                    <i class="fas fa-chart-line fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+ <div class="col-lg-3 col-md-6 mb-3">
+    <div class="card text-white" style="background: linear-gradient(135deg, #fd7e14 0%, #e83e8c 100%);">
+        <div class="card-body">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <h3 class="mb-0" id="currentDay"></h3>
+                    <p class="mb-0 opacity-75" id="currentMonthYear"></p>
+                    <small class="opacity-50">Today's Date</small>
+                </div>
+                <i class="fas fa-calendar fa-2x opacity-75"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+</div>
+
+<div class="row">
+    <!-- Quick Actions Panel -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-custom h-100">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{{ url_for('subjects') }}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-book me-2"></i>View All Subjects
+                        <small class="d-block mt-1 opacity-75">Browse available subjects</small>
+                    </a>
+                    
+                    <a href="{{ url_for('upload_sheet') }}" class="btn btn-success btn-lg">
+                        <i class="fas fa-upload me-2"></i>Upload Answer Sheet
+                        <small class="d-block mt-1 opacity-75">Process new answer sheets</small>
+                    </a>
+                    
+                    <a href="{{ url_for('add_subject') }}" class="btn btn-info btn-lg">
+                        <i class="fas fa-plus me-2"></i>Add New Subject
+                        <small class="d-block mt-1 opacity-75">Create subject for all teachers</small>
+                    </a>
+                    
+                    <a href="{{ url_for('view_sheets') }}" class="btn btn-warning btn-lg">
+                        <i class="fas fa-eye me-2"></i>View Results
+                        <small class="d-block mt-1 opacity-75">Check processed sheets</small>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity Panel -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-custom h-100">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activity</h5>
+                    <button class="btn btn-outline-primary btn-sm" onclick="refreshActivity()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if stats.recent_activity %}
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th><i class="fas fa-book me-2"></i>Subject</th>
+                                    <th><i class="fas fa-file-alt me-2"></i>Sheets Processed</th>
+                                    <th><i class="fas fa-chart-bar me-2"></i>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for activity in stats.recent_activity %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                                 style="width: 35px; height: 35px;">
+                                                <i class="fas fa-book"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">{{ activity[0] }}</h6>
+                                                <small class="text-muted">Active subject</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success fs-6">
+                                            <i class="fas fa-file-alt me-1"></i>{{ activity[1] }} sheets
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 8px;">
+                                            {% set progress = (activity[1] / 50 * 100) | int %}
+                                            {% set progress = 100 if progress > 100 else progress %}
+                                            <div class="progress-bar bg-success" 
+                                                 style="width: {{ progress }}%"></div>
+                                        </div>
+                                        <small class="text-muted">{{ progress }}% capacity</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted mb-3">No Activity Yet</h4>
+                        <p class="text-muted mb-4">Start by uploading answer sheets or adding subjects to see your activity here.</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <a href="{{ url_for('subjects') }}" class="btn btn-primary">
+                                <i class="fas fa-book me-2"></i>Browse Subjects
+                            </a>
+                            <a href="{{ url_for('upload_sheet') }}" class="btn btn-success">
+                                <i class="fas fa-upload me-2"></i>Upload Sheet
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshActivity() {
+    location.reload();
+}
+
+function showHelp(topic) {
+    const modal = new bootstrap.Modal(document.getElementById('helpModal'));
+    const title = document.getElementById('helpModalTitle');
+    const body = document.getElementById('helpModalBody');
+    
+    const helpContent = {
+        upload: {
+            title: 'How to Upload Answer Sheets',
+            content: `
+                <div class="step-guide">
+                    <h6><i class="fas fa-step-forward me-2"></i>Step-by-Step Guide:</h6>
+                    <ol>
+                        <li><strong>Select Subject:</strong> Choose from any available subject</li>
+                        <li><strong>Enter Roll Number:</strong> Provide the student's roll number</li>
+                        <li><strong>Upload Image:</strong> Upload clear photo of answer sheet</li>
+                        <li><strong>Process:</strong> AI will extract marks automatically</li>
+                        <li><strong>Review:</strong> Check results and export if needed</li>
+                    </ol>
+                    <div class="alert alert-info mt-3">
+                        <i class="fas fa-info-circle me-2"></i>
+                        <strong>Tip:</strong> Ensure good lighting and clear handwriting for best results
+                    </div>
+                </div>
+            `
+        },
+        subjects: {
+            title: 'Managing Subjects',
+            content: `
+                <div class="step-guide">
+                    <h6><i class="fas fa-book me-2"></i>About Subjects:</h6>
+                    <ul>
+                        <li><strong>Shared Access:</strong> All subjects are accessible to every teacher</li>
+                        <li><strong>Add New:</strong> Any teacher can add subjects for everyone</li>
+                        <li><strong>No Ownership:</strong> Subjects are not tied to specific teachers</li>
+                        <li><strong>Easy Upload:</strong> Use any subject for answer sheet processing</li>
+                    </ul>
+                    <div class="alert alert-success mt-3">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>New Feature:</strong> Global subject access for all teachers
+                    </div>
+                </div>
+            `
+        },
+        export: {
+            title: 'Exporting Results',
+            content: `
+                <div class="step-guide">
+                    <h6><i class="fas fa-download me-2"></i>Export Options:</h6>
+                    <ul>
+                        <li><strong>Excel Format:</strong> Results exported as .xlsx files</li>
+                        <li><strong>Subject-wise:</strong> Export data for specific subjects</li>
+                        <li><strong>Complete Data:</strong> Includes roll numbers, marks, and dates</li>
+                        <li><strong>Easy Analysis:</strong> Ready for further processing</li>
+                    </ul>
+                    <div class="alert alert-warning mt-3">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Note:</strong> Exported files are saved to your Downloads folder
+                    </div>
+                </div>
+            `
+        }
+    };
+    
+    if (helpContent[topic]) {
+        title.textContent = helpContent[topic].title;
+        body.innerHTML = helpContent[topic].content;
+        modal.show();
+    }
+}
+
+// Add some dynamic elements
+document.addEventListener('DOMContentLoaded', function() {
+    // Add current time
+    const timeElements = document.querySelectorAll('[data-time="current"]');
+    timeElements.forEach(el => {
+        el.textContent = new Date().toLocaleTimeString();
+    });
+    
+    // Add smooth hover effects
+    const cards = document.querySelectorAll('.card');
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+        });
+    });
+});
+ 
+document.addEventListener('DOMContentLoaded', function() {
+    const now = new Date();
+    const day = now.getDate();
+    const month = now.toLocaleString('default', { month: 'short' });
+    const year = now.getFullYear();
+    
+    document.getElementById('currentDay').textContent = day;
+    document.getElementById('currentMonthYear').textContent = `${month} ${year}`;
+}); 
+</script>
+{% endblock %}

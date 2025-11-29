@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - AutoMark{% endblock %}
+
+{% block content %}
+<div style="margin-left: 30px; margin-right: 30px;">
+
+<!-- Welcome Header -->
+<div class="page-header" style="margin-top: 20px;">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="bg-danger text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                 style="width: 60px; height: 60px;">
+                <i class="fas fa-user-shield fa-lg"></i>
+            </div>
+            <div>
+                <h2 class="mb-1">Welcome, {{ session.full_name }}!</h2>
+                <p class="text-muted mb-0">System Administration & Management</p>
+            </div>
+        </div>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-danger me-2" style="font-size: 0.9rem; padding: 0.5rem 1rem;">
+                <i class="fas fa-crown me-1"></i>Administrator
+            </span>
+            <div class="text-end">
+                <small class="text-muted d-block">System Status</small>
+                <span class="badge bg-success">Online</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4" style="margin-top: 20px;">
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ stats.pending_users }}</h3>
+                        <p class="mb-0 opacity-75">Pending Approvals</p>
+                        <small class="opacity-50">Awaiting review</small>
+                    </div>
+                    <i class="fas fa-user-clock fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ stats.total_teachers }}</h3>
+                        <p class="mb-0 opacity-75">Active Teachers</p>
+                        <small class="opacity-50">Approved users</small>
+                    </div>
+                    <i class="fas fa-chalkboard-teacher fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ stats.total_subjects }}</h3>
+                        <p class="mb-0 opacity-75">Total Subjects</p>
+                        <small class="opacity-50">In database</small>
+                    </div>
+                    <i class="fas fa-book fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-3 col-md-6 mb-3">
+        <div class="card text-white" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <div class="card-body">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h3 class="mb-0">{{ stats.total_sheets }}</h3>
+                        <p class="mb-0 opacity-75">Processed Sheets</p>
+                        <small class="opacity-50">Total digitized</small>
+                    </div>
+                    <i class="fas fa-file-alt fa-2x opacity-75"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Row -->
+<div class="row">
+    <!-- Quick Actions Panel -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-custom h-100">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Admin Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{{ url_for('admin_users') }}" class="btn btn-outline-danger btn-lg position-relative">
+                        <i class="fas fa-users me-2"></i>Manage Users
+                        {% if stats.pending_users > 0 %}
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                            {{ stats.pending_users }}
+                        </span>
+                        {% endif %}
+                        <small class="d-block mt-1 opacity-75">Approve/reject teachers</small>
+                    </a>
+                    
+                    <a href="{{ url_for('subjects') }}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-book me-2"></i>View All Subjects
+                        <small class="d-block mt-1 opacity-75">{{ stats.total_subjects }} subjects available</small>
+                    </a>
+                    
+                    <a href="{{ url_for('view_sheets') }}" class="btn btn-outline-success btn-lg">
+                        <i class="fas fa-eye me-2"></i>View All Sheets
+                        <small class="d-block mt-1 opacity-75">{{ stats.total_sheets }} sheets processed</small>
+                    </a>
+                    
+                    <a href="{{ url_for('add_subject') }}" class="btn btn-outline-info btn-lg">
+                        <i class="fas fa-plus me-2"></i>Add New Subject
+                        <small class="d-block mt-1 opacity-75">Create subject for teachers</small>
+                    </a>
+                </div>
+                
+                <hr class="my-4">
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-warning btn-sm" onclick="showSystemInfo()">
+                        <i class="fas fa-info-circle me-2"></i>System Information
+                    </button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="refreshDashboard()">
+                        <i class="fas fa-sync-alt me-2"></i>Refresh Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity / Statistics Panel -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-custom h-100">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>System Activity</h5>
+                    <button class="btn btn-outline-primary btn-sm" onclick="refreshActivity()">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if stats.recent_activity %}
+                    <div class="mb-3">
+                        <h6 class="text-muted">Subject-wise Sheet Count</h6>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th><i class="fas fa-book me-2"></i>Subject</th>
+                                    <th><i class="fas fa-file-alt me-2"></i>Sheets Processed</th>
+                                    <th><i class="fas fa-chart-line me-2"></i>Activity Level</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for activity in stats.recent_activity %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                                 style="width: 35px; height: 35px;">
+                                                <i class="fas fa-book"></i>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-0">{{ activity[0] }}</h6>
+                                                <small class="text-muted">Active subject</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success fs-6">
+                                            <i class="fas fa-file-alt me-1"></i>{{ activity[1] }} sheets
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="height: 8px;">
+                                            {% set progress = (activity[1] / 50 * 100) | int %}
+                                            {% set progress = 100 if progress > 100 else progress %}
+                                            {% if progress < 30 %}
+                                                <div class="progress-bar bg-warning" style="width: {{ progress }}%"></div>
+                                            {% elif progress < 70 %}
+                                                <div class="progress-bar bg-info" style="width: {{ progress }}%"></div>
+                                            {% else %}
+                                                <div class="progress-bar bg-success" style="width: {{ progress }}%"></div>
+                                            {% endif %}
+                                        </div>
+                                        <small class="text-muted">{{ progress }}% capacity</small>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-chart-line fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted mb-3">No Activity Data</h4>
+                        <p class="text-muted mb-4">System activity will appear here once teachers start uploading sheets.</p>
+                        <a href="{{ url_for('admin_users') }}" class="btn btn-primary">
+                            <i class="fas fa-users me-2"></i>Manage Users
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Statistics Row -->
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-custom">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-user-check me-2"></i>User Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Approved Teachers</span>
+                        <strong class="text-success">{{ stats.total_teachers }}</strong>
+                    </div>
+                    <div class="progress mb-3" style="height: 6px;">
+                        {% set approved_pct = (stats.total_teachers / (stats.total_teachers + stats.pending_users + 1) * 100) | int %}
+                        <div class="progress-bar bg-success" style="width: {{ approved_pct }}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>Pending Approvals</span>
+                        <strong class="text-warning">{{ stats.pending_users }}</strong>
+                    </div>
+                    <div class="progress mb-3" style="height: 6px;">
+                        {% set pending_pct = (stats.pending_users / (stats.total_teachers + stats.pending_users + 1) * 100) | int %}
+                        <div class="progress-bar bg-warning" style="width: {{ pending_pct }}%"></div>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin_users') }}" class="btn btn-sm btn-outline-info w-100">
+                    <i class="fas fa-users me-2"></i>Manage All Users
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-custom">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0"><i class="fas fa-book me-2"></i>Subject Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center py-2">
+                    <h2 class="mb-0 text-primary">{{ stats.total_subjects }}</h2>
+                    <p class="text-muted mb-3">Total Subjects</p>
+                </div>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('subjects') }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye me-2"></i>View All Subjects
+                    </a>
+                    <a href="{{ url_for('add_subject') }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus me-2"></i>Add New Subject
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-custom">
+            <div class="card-header bg-success text-white">
+                <h6 class="mb-0"><i class="fas fa-file-alt me-2"></i>Sheet Statistics</h6>
+            </div>
+            <div class="card-body">
+                <div class="text-center py-2">
+                    <h2 class="mb-0 text-success">{{ stats.total_sheets }}</h2>
+                    <p class="text-muted mb-3">Processed Sheets</p>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('view_sheets') }}" class="btn btn-sm btn-outline-success">
+                        <i class="fas fa-eye me-2"></i>View All Sheets
+                    </a>
+                    <a href="{{ url_for('export_all_sheets') }}" class="btn btn-sm btn-success">
+                        <i class="fas fa-download me-2"></i>Export Data
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Info Modal -->
+<div class="modal fade" id="systemInfoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-info-circle me-2"></i>System Information</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="mb-3">AutoMark System</h6>
+                <table class="table table-sm">
+                    <tr>
+                        <td><strong>Version:</strong></td>
+                        <td>2.0.0 Enhanced</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Database:</strong></td>
+                        <td>SQLite</td>
+                    </tr>
+                    <tr>
+                        <td><strong>OCR Engine:</strong></td>
+                        <td>OpenAI GPT-4 Vision</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Features:</strong></td>
+                        <td>
+                            <span class="badge bg-success me-1">Auto Roll Number</span>
+                            <span class="badge bg-info me-1">Multiple Upload</span>
+                            <span class="badge bg-warning me-1">PDF Support</span>
+                            <span class="badge bg-primary">Export Options</span>
+                        </td>
+                    </tr>
+                </table>
+                <h6 class="mt-4 mb-3">System Statistics</h6>
+                <ul class="list-group">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Total Users (Teachers)</span>
+                        <strong>{{ stats.total_teachers }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Pending Approvals</span>
+                        <strong class="text-warning">{{ stats.pending_users }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Total Subjects</span>
+                        <strong>{{ stats.total_subjects }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Total Sheets Processed</span>
+                        <strong>{{ stats.total_sheets }}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function refreshActivity() {
+    location.reload();
+}
+
+function refreshDashboard() {
+    location.reload();
+}
+
+function showSystemInfo() {
+    const modal = new bootstrap.Modal(document.getElementById('systemInfoModal'));
+    modal.show();
+}
+
+// Add smooth animations
+document.addEventListener('DOMContentLoaded', function() {
+    // Animate stat cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            card.style.transition = 'all 0.3s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 50);
+    });
+    
+    // Add hover effects
+    cards.forEach(card => {
+        card.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-5px)';
+            this.style.boxShadow = '0 10px 20px rgba(0,0,0,0.1)';
+        });
+        card.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0)';
+            this.style.boxShadow = '';
+        });
+    });
+});
+</script>
+{% endblock %}

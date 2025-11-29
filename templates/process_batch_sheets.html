@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% block title %}Process Batch Sheets - AutoMark{% endblock %}
+
+{% block content %}
+<div style="margin-left: 30px; margin-right: 30px;">
+
+<!-- Page Header -->
+<div class="page-header" style="margin-top: 20px;">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                 style="width: 60px; height: 60px;">
+                <i class="fas fa-layer-group fa-lg"></i>
+            </div>
+            <div>
+                <h2 class="mb-1">Batch Process - {{ sheets|length }} Sheets</h2>
+                <p class="text-muted mb-0">Review and edit extracted marks for all sheets before saving</p>
+            </div>
+        </div>
+        <div>
+            <a href="{{ url_for('upload_sheet') }}" class="btn btn-outline-secondary btn-lg me-2">
+                <i class="fas fa-arrow-left me-2"></i>Back
+            </a>
+            <button type="button" class="btn btn-success btn-lg" onclick="saveAllSheets()">
+                <i class="fas fa-save me-2"></i>Save All Sheets
+            </button>
+        </div>
+    </div>
+</div>
+
+<input type="hidden" id="subject_id" value="{{ subject_id }}">
+
+<!-- Sheets Accordion -->
+<div class="accordion mt-4" id="sheetsAccordion">
+    {% for sheet in sheets %}
+    {% set sheet_index = loop.index %}
+    <div class="accordion-item mb-3 shadow-sm" id="sheet_{{ sheet_index }}">
+        <h2 class="accordion-header">
+            <button class="accordion-button {% if not loop.first %}collapsed{% endif %}" type="button" 
+                    data-bs-toggle="collapse" data-bs-target="#collapse{{ sheet_index }}">
+                <div class="d-flex justify-content-between align-items-center w-100 me-3">
+                    <div>
+                        <i class="fas fa-file-alt me-2 text-primary"></i>
+                        <strong>Sheet {{ sheet_index }}:</strong> {{ sheet.data.student.name or 'Unknown' }} 
+                        - Roll No: <span class="badge bg-primary">{{ sheet.roll_number }}</span>
+                    </div>
+                    <div>
+                        <span class="badge bg-info me-2" id="status_{{ sheet_index }}">Not Saved</span>
+                        <span class="badge bg-dark" id="total_{{ sheet_index }}">Total: 0</span>
+                    </div>
+                </div>
+            </button>
+        </h2>
+        <div id="collapse{{ sheet_index }}" class="accordion-collapse collapse {% if loop.first %}show{% endif %}" 
+             data-bs-parent="#sheetsAccordion">
+            <div class="accordion-body">
+                <div class="row">
+                    <!-- Student Info -->
+                    <div class="col-lg-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0"><i class="fas fa-user me-2"></i>Student Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <strong>Name:</strong><br>
+                                    <input type="text" class="form-control mt-1" 
+                                           id="student_name_{{ sheet_index }}"
+                                           value="{{ sheet.data.student.name or 'N/A' }}">
+                                </div>
+                                <div class="mb-2">
+                                    <strong>Roll Number:</strong><br>
+                                    <input type="text" class="form-control mt-1" 
+                                           id="roll_number_{{ sheet_index }}"
+                                           value="{{ sheet.roll_number }}" readonly>
+                                </div>
+                                <div class="mb-2">
+                                    <strong>File:</strong><br>
+                                    <small class="text-muted">{{ sheet.original_filename }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Marks Table -->
+                    <div class="col-lg-8 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-table me-2"></i>Question-wise Marks</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered">
+                                        <thead class="table-secondary">
+                                            <tr>
+                                                <th>Q</th>
+                                                <th>A</th>
+                                                <th>B</th>
+                                                <th>C</th>
+                                                <th>D</th>
+                                                <th>E</th>
+                                                <th>Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for q in range(1, 9) %}
+                                            <tr>
+                                                <td><strong>{{ q }}</strong></td>
+                                                {% for part in ['A', 'B', 'C', 'D', 'E'] %}
+                                                <td>
+                                                    <input type="text" 
+                                                           class="form-control form-control-sm batch-mark-input" 
+                                                           id="mark_{{ sheet_index }}_q{{ q }}_{{ part }}"
+                                                           data-sheet="{{ sheet_index }}"
+                                                           data-question="{{ q }}"
+                                                           value="{{ sheet.data.marks['question_' + q|string][part] if sheet.data.marks and 'question_' + q|string in sheet.data.marks and sheet.data.marks['question_' + q|string][part] is not none else '' }}"
+                                                           pattern="^\d*\.?\d*$"
+                                                           placeholder="0">
+                                                </td>
+                                                {% endfor %}
+                                                <td>
+                                                    <span class="badge bg-info" id="q_total_{{ sheet_index }}_{{ q }}">0</span>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                        <tfoot class="table-secondary">
+                                            <tr>
+                                                <th>Total</th>
+                                                <th><span class="badge bg-success" id="col_A_{{ sheet_index }}">0</span></th>
+                                                <th><span class="badge bg-success" id="col_B_{{ sheet_index }}">0</span></th>
+                                                <th><span class="badge bg-success" id="col_C_{{ sheet_index }}">0</span></th>
+                                                <th><span class="badge bg-success" id="col_D_{{ sheet_index }}">0</span></th>
+                                                <th><span class="badge bg-success" id="col_E_{{ sheet_index }}">0</span></th>
+                                                <th><span class="badge bg-dark" id="grand_total_{{ sheet_index }}">0</span></th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                                <div class="mt-2">
+                                    <button type="button" class="btn btn-sm btn-outline-info" 
+                                            onclick="recalculateSheet({{ sheet_index }})">
+                                        <i class="fas fa-calculator me-1"></i>Recalculate
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" 
+                                            onclick="clearSheet({{ sheet_index }})">
+                                        <i class="fas fa-eraser me-1"></i>Clear
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Hidden data for sheets -->
+<div id="sheets_metadata" style="display: none;">
+    {% for sheet in sheets %}
+    <div class="sheet-meta" 
+         data-index="{{ loop.index }}"
+         data-filename="{{ sheet.filename }}"
+         data-roll="{{ sheet.roll_number }}"
+         data-original="{{ sheet.original_filename }}">
+    </div>
+    {% endfor %}
+</div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Validate number input
+function validateNumberInput(input) {
+    let value = input.value;
+    value = value.replace(/[^\d.]/g, '');
+    const parts = value.split('.');
+    if (parts.length > 2) {
+        value = parts[0] + '.' + parts.slice(1).join('');
+    }
+    const numValue = parseFloat(value);
+    if (numValue < 0 || value.startsWith('-')) {
+        value = '';
+    }
+    input.value = value;
+    return value;
+}
+
+// Calculate totals for a specific sheet
+function recalculateSheet(sheetIndex) {
+    const parts = ['A', 'B', 'C', 'D', 'E'];
+    let grandTotal = 0;
+    const columnTotals = {A: 0, B: 0, C: 0, D: 0, E: 0};
+    
+    // Calculate question totals and column totals
+    for (let q = 1; q <= 8; q++) {
+        let qTotal = 0;
+        parts.forEach(part => {
+            const input = document.getElementById(`mark_${sheetIndex}_q${q}_${part}`);
+            if (input) {
+                const value = parseFloat(input.value) || 0;
+                qTotal += value;
+                columnTotals[part] += value;
+                grandTotal += value;
+            }
+        });
+        const qTotalElem = document.getElementById(`q_total_${sheetIndex}_${q}`);
+        if (qTotalElem) qTotalElem.textContent = qTotal.toFixed(1);
+    }
+    
+    // Update column totals
+    parts.forEach(part => {
+        const elem = document.getElementById(`col_${part}_${sheetIndex}`);
+        if (elem) elem.textContent = columnTotals[part].toFixed(1);
+    });
+    
+    // Update grand total
+    const grandElem = document.getElementById(`grand_total_${sheetIndex}`);
+    if (grandElem) grandElem.textContent = grandTotal.toFixed(1);
+    
+    // Update header total
+    const headerTotal = document.getElementById(`total_${sheetIndex}`);
+    if (headerTotal) headerTotal.textContent = `Total: ${grandTotal.toFixed(1)}`;
+}
+
+// Clear all marks for a sheet
+function clearSheet(sheetIndex) {
+    if (confirm('Clear all marks for this sheet?')) {
+        for (let q = 1; q <= 8; q++) {
+            ['A', 'B', 'C', 'D', 'E'].forEach(part => {
+                const input = document.getElementById(`mark_${sheetIndex}_q${q}_${part}`);
+                if (input) input.value = '';
+            });
+        }
+        recalculateSheet(sheetIndex);
+    }
+}
+
+// Save all sheets
+function saveAllSheets() {
+    const subjectId = document.getElementById('subject_id').value;
+    const sheetsData = [];
+    const sheetMetas = document.querySelectorAll('.sheet-meta');
+    
+    sheetMetas.forEach(meta => {
+        const index = meta.dataset.index;
+        const filename = meta.dataset.filename;
+        const rollNumber = document.getElementById(`roll_number_${index}`).value;
+        const studentName = document.getElementById(`student_name_${index}`).value;
+        
+        // Collect marks
+        const marks = {};
+        let total = 0;
+        
+        for (let q = 1; q <= 8; q++) {
+            ['A', 'B', 'C', 'D', 'E'].forEach(part => {
+                const input = document.getElementById(`mark_${index}_q${q}_${part}`);
+                if (input && input.value) {
+                    const value = parseFloat(input.value) || 0;
+                    marks[`question_${q}_${part}`] = value;
+                    total += value;
+                }
+            });
+        }
+        
+        sheetsData.push({
+            filename: filename,
+            roll_number: rollNumber,
+            student_name: studentName,
+            marks: marks,
+            total: total
+        });
+    });
+    
+    // Create form and submit
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '/save_batch_sheets';
+    
+    const subjectInput = document.createElement('input');
+    subjectInput.type = 'hidden';
+    subjectInput.name = 'subject_id';
+    subjectInput.value = subjectId;
+    form.appendChild(subjectInput);
+    
+    const sheetsInput = document.createElement('input');
+    sheetsInput.type = 'hidden';
+    sheetsInput.name = 'sheets_data';
+    sheetsInput.value = JSON.stringify(sheetsData);
+    form.appendChild(sheetsInput);
+    
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Initialize calculations
+document.addEventListener('DOMContentLoaded', function() {
+    // Add event listeners to all inputs
+    document.querySelectorAll('.batch-mark-input').forEach(input => {
+        input.addEventListener('input', function() {
+            validateNumberInput(this);
+            const sheetIndex = this.dataset.sheet;
+            recalculateSheet(sheetIndex);
+        });
+        
+        input.addEventListener('keydown', function(e) {
+            if (e.key === '-' || e.key === 'e' || e.key === 'E') {
+                e.preventDefault();
+            }
+        });
+    });
+    
+    // Calculate initial totals for all sheets
+    const sheetMetas = document.querySelectorAll('.sheet-meta');
+    sheetMetas.forEach(meta => {
+        recalculateSheet(parseInt(meta.dataset.index));
+    });
+});
+</script>
+{% endblock %}

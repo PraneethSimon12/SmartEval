@@ -1,0 +1,862 @@
+{% extends "base.html" %}
+{% block title %}Smart Camera Scan - AutoMark{% endblock %}
+
+{% block content %}
+<style>
+    /* Mobile-first responsive styles */
+    body {
+        overflow-x: hidden;
+    }
+    
+    .camera-container {
+        position: relative;
+        width: 100%;
+        background: #000;
+        border-radius: 8px;
+        overflow: hidden;
+        aspect-ratio: 4/3;
+    }
+    
+    #videoElement {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    
+    #canvasElement {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        display: none;
+    }
+    
+    .camera-controls {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        z-index: 100;
+        display: flex;
+        gap: 8px;
+    }
+    
+    .fps-counter {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        z-index: 99;
+    }
+    
+    .manual-capture-btn {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 100;
+    }
+    
+    .capture-flash {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: white;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 200;
+    }
+    
+    .capture-flash.active {
+        animation: flash 0.3s;
+    }
+    
+    @keyframes flash {
+        0%, 100% { opacity: 0; }
+        50% { opacity: 0.8; }
+    }
+    
+    .status-badge {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 5px;
+        font-size: 12px;
+        z-index: 99;
+    }
+    
+    .processing-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 150;
+        border-radius: 8px;
+    }
+    
+    .processing-overlay.active {
+        display: flex;
+    }
+    
+    .spinner {
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid white;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+    
+    .cooldown-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: rgba(255, 107, 107, 0.9);
+        color: white;
+        padding: 8px 12px;
+        border-radius: 5px;
+        font-size: 12px;
+        z-index: 99;
+        display: none;
+    }
+    
+    .cooldown-badge.active {
+        display: block;
+    }
+    
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+        .container-fluid {
+            padding: 0 !important;
+        }
+        
+        .camera-container {
+            margin: 0;
+            border-radius: 0;
+            aspect-ratio: 3/4;
+        }
+        
+        .camera-controls {
+            top: 15px;
+            right: 10px;
+            gap: 5px;
+        }
+        
+        .camera-controls .btn {
+            padding: 6px 10px;
+            font-size: 14px;
+        }
+        
+        .manual-capture-btn {
+            bottom: 15px;
+        }
+        
+        .manual-capture-btn .btn {
+            padding: 12px 24px;
+            font-size: 16px;
+        }
+        
+        .card {
+            border-radius: 0;
+            margin-bottom: 0;
+        }
+        
+        .card-header {
+            padding: 10px 15px;
+        }
+        
+        .card-header h5, .card-header h6 {
+            font-size: 14px;
+        }
+        
+        .card-body {
+            padding: 10px !important;
+        }
+        
+        .card-footer {
+            padding: 10px 15px;
+        }
+        
+        .page-header {
+            margin-bottom: 10px !important;
+        }
+        
+        h2 {
+            font-size: 1.1rem;
+        }
+        
+        .btn-lg {
+            padding: 8px 16px;
+            font-size: 14px;
+        }
+        
+        .form-select {
+            font-size: 14px;
+            padding: 6px 10px;
+        }
+        
+        .form-label {
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+        
+        ol {
+            font-size: 13px;
+            padding-left: 20px;
+        }
+        
+        ol li {
+            margin-bottom: 8px !important;
+        }
+        
+        .list-group-item {
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+        
+        .badge {
+            font-size: 11px;
+        }
+        
+        .icon-circle {
+            width: 40px !important;
+            height: 40px !important;
+            font-size: 18px;
+        }
+        
+        .col-lg-4 {
+            display: none;
+        }
+        
+        .col-lg-8 {
+            width: 100%;
+        }
+    }
+    
+    @media (max-width: 480px) {
+        h2 {
+            font-size: 1rem;
+        }
+        
+        .manual-capture-btn .btn {
+            padding: 10px 20px;
+            font-size: 14px;
+            width: 55px;
+            height: 55px;
+        }
+        
+        .camera-controls .btn {
+            padding: 5px 8px;
+            font-size: 12px;
+        }
+        
+        .fps-counter {
+            font-size: 10px;
+            padding: 4px 8px;
+        }
+    }
+    
+    /* Landscape orientation on mobile */
+    @media (max-width: 768px) and (orientation: landscape) {
+        .camera-container {
+            aspect-ratio: 16/9;
+        }
+        
+        .row {
+            display: flex;
+        }
+        
+        .col-lg-4 {
+            display: none;
+        }
+        
+        .col-lg-8 {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="container-fluid" style="margin: 0 auto; max-width: 1400px; padding: 10px 15px;">
+
+    <!-- Page Header -->
+    <div class="page-header mb-2">
+        <div class="d-flex justify-content-between align-items-center flex-wrap">
+            <div class="d-flex align-items-center mb-2 mb-md-0">
+                <div class="icon-circle bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-2" 
+                     style="width: 50px; height: 50px; font-size: 20px;">
+                    <i class="fas fa-camera"></i>
+                </div>
+                <div>
+                    <h2 class="mb-0">Smart Camera Scan</h2>
+                    <p class="text-muted mb-0 d-none d-md-block small">Manual document capture</p>
+                </div>
+            </div>
+            <a href="{{ url_for('upload_sheet') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left me-1"></i>Back
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Camera Feed -->
+        <div class="col-lg-8 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success text-white py-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-video me-2"></i>Live Camera
+                        </h5>
+                        <span class="badge bg-light text-dark" id="statusBadge">Initializing...</span>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="camera-container" id="cameraContainer">
+                        <!-- Video Element -->
+                        <video id="videoElement" autoplay playsinline muted></video>
+                        
+                        <!-- Canvas Element (hidden, for capturing) -->
+                        <canvas id="canvasElement"></canvas>
+                        
+                        <!-- Capture Flash Effect -->
+                        <div class="capture-flash" id="captureFlash"></div>
+                        
+                        <!-- Status Badge -->
+                        <div class="status-badge" id="statusIndicator">
+                            <i class="fas fa-info-circle me-1"></i>Ready
+                        </div>
+                        
+                        <!-- Cooldown Badge -->
+                        <div class="cooldown-badge" id="cooldownBadge">
+                            <i class="fas fa-hourglass-half me-1"></i>
+                            <span id="cooldownText">Wait: 0s</span>
+                        </div>
+                        
+                        <!-- Processing Overlay -->
+                        <div class="processing-overlay" id="processingOverlay">
+                            <div class="text-center">
+                                <div class="spinner mb-2"></div>
+                                <p class="text-white mb-0">Processing Image...</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Camera Controls -->
+                        <div class="camera-controls">
+                            <button class="btn btn-light btn-sm" id="switchCameraBtn" onclick="switchCamera()" title="Switch Camera" style="display: none;">
+                                <i class="fas fa-sync-alt"></i>
+                            </button>
+                            <button class="btn btn-info btn-sm" onclick="toggleFullscreen()" title="Fullscreen">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- Manual Capture Button -->
+                        <div class="manual-capture-btn">
+                            <button class="btn btn-primary btn-lg rounded-circle" id="manualCaptureBtn" 
+                                    onclick="manualCapture()" title="Capture Now" style="width: 60px; height: 60px; display: none;">
+                                <i class="fas fa-camera fa-lg"></i>
+                            </button>
+                        </div>
+                        
+                        <!-- FPS Counter -->
+                        <div class="fps-counter" id="fpsCounter">FPS: 0</div>
+                    </div>
+                </div>
+                <div class="card-footer py-2">
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <label class="form-label mb-1 small"><i class="fas fa-book me-1"></i>Subject:</label>
+                            <select class="form-select form-select-sm" id="subjectSelect" required>
+                                <option value="">Choose subject...</option>
+                                {% for subject in subjects %}
+                                <option value="{{ subject[0] }}">{{ subject[1] }} ({{ subject[2] }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Status Panel -->
+        <div class="col-lg-4 mb-3">
+            <!-- Instructions Card -->
+            <div class="card shadow-sm mb-2">
+                <div class="card-header bg-primary text-white py-2">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>How It Works</h6>
+                </div>
+                <div class="card-body">
+                    <ol class="mb-0 small">
+                        <li class="mb-1">Select subject from dropdown</li>
+                        <li class="mb-1">Click the camera button to capture</li>
+                        <li class="mb-1">Image processes in background</li>
+                        <li class="mb-1">Results appear in Recent Scans</li>
+                        <li class="mb-1">Wait 10s between captures</li>
+                        <li class="mb-0">Check view sheets for details</li>
+                    </ol>
+                </div>
+            </div>
+            
+            <!-- Statistics Card -->
+            <div class="card shadow-sm mb-2">
+                <div class="card-header bg-info text-white py-2">
+                    <h6 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Session Stats</h6>
+                </div>
+                <div class="card-body py-2">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <h3 class="mb-0 text-success" id="capturedCount">0</h3>
+                            <small class="text-muted">Captured</small>
+                        </div>
+                        <div class="col-6">
+                            <h3 class="mb-0 text-primary" id="processedCount">0</h3>
+                            <small class="text-muted">Processed</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Scans -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white py-2">
+                    <h6 class="mb-0"><i class="fas fa-history me-2"></i>Recent Scans</h6>
+                </div>
+                <div class="card-body p-0" style="max-height: 250px; overflow-y: auto;">
+                    <div id="recentScans" class="list-group list-group-flush">
+                        <div class="list-group-item text-center text-muted py-3">
+                            <i class="fas fa-clock fa-2x mb-2"></i>
+                            <p class="mb-0 small">No scans yet</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Toast Notification -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+    <div id="scanToast" class="toast hide" role="alert">
+        <div class="toast-header">
+            <i class="fas fa-check-circle text-success me-2"></i>
+            <strong class="me-auto">Status</strong>
+            <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+        </div>
+        <div class="toast-body" id="toastMessage">
+            Operation completed!
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Camera and scanning variables
+let videoElement = null;
+let canvasElement = null;
+let canvasContext = null;
+let currentStream = null;
+let availableCameras = [];
+let currentCameraIndex = 0;
+let capturedCount = 0;
+let processedCount = 0;
+let lastCaptureTime = 0;
+let frameCounter = 0;
+let lastFrameTime = Date.now();
+const CAPTURE_COOLDOWN = 10000; // 10 seconds in milliseconds
+let isProcessing = false;
+let cooldownInterval = null;
+
+// Initialize camera on page load
+document.addEventListener('DOMContentLoaded', async function() {
+    videoElement = document.getElementById('videoElement');
+    canvasElement = document.getElementById('canvasElement');
+    canvasContext = canvasElement.getContext('2d');
+    
+    await initializeCamera();
+    startFPSCounter();
+    updateScanStatus();
+});
+
+async function initializeCamera() {
+    try {
+        // First request permission
+        await navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => stream.getTracks().forEach(track => track.stop()));
+        
+        // Enumerate devices
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        availableCameras = devices.filter(device => device.kind === 'videoinput');
+        
+        console.log(`Found ${availableCameras.length} camera(s)`);
+        
+        // Show switch button if multiple cameras
+        if (availableCameras.length > 1) {
+            document.getElementById('switchCameraBtn').style.display = 'block';
+        }
+        
+        // Find back camera on mobile
+        const backCameraIndex = availableCameras.findIndex(camera => 
+            (camera.label.toLowerCase().includes('back') || 
+             camera.label.toLowerCase().includes('rear') ||
+             camera.label.toLowerCase().includes('environment'))
+        );
+        
+        currentCameraIndex = backCameraIndex >= 0 ? backCameraIndex : 0;
+        await startCamera(currentCameraIndex);
+        
+    } catch (error) {
+        console.error('Camera init error:', error);
+        await startCameraSimple();
+    }
+}
+
+async function startCamera(cameraIndex) {
+    try {
+        if (currentStream) {
+            currentStream.getTracks().forEach(track => track.stop());
+        }
+        
+        let constraints = {
+            video: {
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+            }
+        };
+        
+        // Use specific camera if available
+        if (availableCameras[cameraIndex]) {
+            constraints.video.deviceId = availableCameras[cameraIndex].deviceId;
+        } else {
+            constraints.video.facingMode = { ideal: 'environment' };
+        }
+        
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoElement.srcObject = currentStream;
+        
+        await new Promise(resolve => {
+            videoElement.onloadedmetadata = () => {
+                videoElement.play();
+                updateCanvasDimensions();
+                resolve();
+            };
+        });
+        
+        console.log(`Camera started: ${videoElement.videoWidth}x${videoElement.videoHeight}`);
+        updateStatus('Camera Ready', 'success');
+        
+    } catch (error) {
+        console.error('Camera start error:', error);
+        await startCameraSimple();
+    }
+}
+
+async function startCameraSimple() {
+    try {
+        if (currentStream) {
+            currentStream.getTracks().forEach(track => track.stop());
+        }
+        
+        const constraints = { video: true };
+        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoElement.srcObject = currentStream;
+        
+        await new Promise(resolve => {
+            videoElement.onloadedmetadata = () => {
+                videoElement.play();
+                updateCanvasDimensions();
+                resolve();
+            };
+        });
+        
+        updateStatus('Camera Ready', 'success');
+        
+    } catch (error) {
+        console.error('Simple camera failed:', error);
+        updateStatus('Camera Failed', 'danger');
+        alert('Could not access camera. Please check permissions.');
+    }
+}
+
+async function switchCamera() {
+    if (availableCameras.length <= 1) {
+        showToast('Only one camera available', 'info');
+        return;
+    }
+    
+    currentCameraIndex = (currentCameraIndex + 1) % availableCameras.length;
+    updateStatus('Switching...', 'warning');
+    
+    await startCamera(currentCameraIndex);
+    
+    const cameraName = availableCameras[currentCameraIndex].label || `Camera ${currentCameraIndex + 1}`;
+    showToast(`Switched to: ${cameraName}`, 'success');
+}
+
+function updateCanvasDimensions() {
+    if (!videoElement.videoWidth) return;
+    canvasElement.width = videoElement.videoWidth;
+    canvasElement.height = videoElement.videoHeight;
+}
+
+function startFPSCounter() {
+    setInterval(() => {
+        const now = Date.now();
+        const fps = Math.round(1000 / (now - lastFrameTime));
+        lastFrameTime = now;
+        document.getElementById('fpsCounter').textContent = `FPS: ${fps}`;
+    }, 1000);
+}
+
+async function manualCapture() {
+    const subjectId = document.getElementById('subjectSelect').value;
+    if (!subjectId) {
+        showToast('Please select a subject first!', 'error');
+        return;
+    }
+    
+    if (isProcessing) {
+        showToast('Already processing, please wait...', 'warning');
+        return;
+    }
+    
+    // Check cooldown
+    const timeSinceLastCapture = Date.now() - lastCaptureTime;
+    if (timeSinceLastCapture < CAPTURE_COOLDOWN) {
+        const waitTime = Math.ceil((CAPTURE_COOLDOWN - timeSinceLastCapture) / 1000);
+        showToast(`Please wait ${waitTime}s before next capture`, 'warning');
+        return;
+    }
+    
+    // Flash effect
+    const flash = document.getElementById('captureFlash');
+    flash.classList.add('active');
+    setTimeout(() => flash.classList.remove('active'), 300);
+    
+    // Vibrate if supported
+    if (navigator.vibrate) {
+        navigator.vibrate(50);
+    }
+    
+    await captureAndProcess();
+}
+
+async function captureAndProcess() {
+    if (isProcessing) return;
+    
+    try {
+        isProcessing = true;
+        document.getElementById('processingOverlay').classList.add('active');
+        
+        const subjectId = document.getElementById('subjectSelect').value;
+        if (!subjectId) {
+            showToast('Please select a subject!', 'error');
+            isProcessing = false;
+            document.getElementById('processingOverlay').classList.remove('active');
+            return;
+        }
+        
+        // Capture image from video
+        updateCanvasDimensions();
+        canvasContext.drawImage(videoElement, 0, 0);
+        const imageData = canvasElement.toDataURL('image/jpeg', 0.92);
+        
+        // Send to backend
+        const response = await fetch('/capture_document', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                image: imageData,
+                subject_id: subjectId
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            lastCaptureTime = Date.now();
+            capturedCount++;
+            document.getElementById('capturedCount').textContent = capturedCount;
+            
+            updateStatus('Captured!', 'success');
+            showToast('✅ Image captured! Processing in background...', 'success');
+            playSuccessSound();
+            
+            // Start cooldown display
+            startCooldownTimer();
+            
+        } else if (result.error === 'cooldown') {
+            showToast(`⏳ Please wait ${result.wait_time}s before next capture`, 'warning');
+        } else if (result.error === 'duplicate') {
+            showToast('⚠️ This document was already captured recently', 'error');
+        } else {
+            showToast('Capture failed: ' + (result.message || result.error), 'error');
+        }
+        
+    } catch (error) {
+        console.error('Capture error:', error);
+        showToast('Capture failed: ' + error.message, 'error');
+    } finally {
+        isProcessing = false;
+        document.getElementById('processingOverlay').classList.remove('active');
+    }
+}
+
+function startCooldownTimer() {
+    const badge = document.getElementById('cooldownBadge');
+    const text = document.getElementById('cooldownText');
+    badge.classList.add('active');
+    
+    let remaining = 10;
+    
+    if (cooldownInterval) {
+        clearInterval(cooldownInterval);
+    }
+    
+    cooldownInterval = setInterval(() => {
+        remaining--;
+        text.textContent = `Wait: ${remaining}s`;
+        
+        if (remaining <= 0) {
+            clearInterval(cooldownInterval);
+            badge.classList.remove('active');
+        }
+    }, 1000);
+}
+
+async function updateScanStatus() {
+    try {
+        const response = await fetch('/scan_status');
+        const status = await response.json();
+        
+        if (status.recent_scans && status.recent_scans.length > 0) {
+            processedCount = status.recent_scans.length;
+            document.getElementById('processedCount').textContent = processedCount;
+            
+            const recentScansDiv = document.getElementById('recentScans');
+            recentScansDiv.innerHTML = '';
+            
+            status.recent_scans.forEach(scan => {
+                const item = document.createElement('div');
+                item.className = 'list-group-item';
+                item.innerHTML = `
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="mb-0 small">${scan.roll_number}</h6>
+                            <small class="text-muted" style="font-size: 11px;">${scan.student_name || 'N/A'}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-success">${scan.total_marks || 'N/A'}</span>
+                            <br>
+                            <small class="text-muted" style="font-size: 10px;">${new Date(scan.time).toLocaleTimeString()}</small>
+                        </div>
+                    </div>
+                `;
+                recentScansDiv.appendChild(item);
+            });
+        }
+        
+    } catch (error) {
+        console.error('Status update error:', error);
+    }
+    
+    // Update every 2 seconds
+    setTimeout(updateScanStatus, 2000);
+}
+
+function toggleFullscreen() {
+    const container = document.getElementById('cameraContainer');
+    if (!document.fullscreenElement) {
+        container.requestFullscreen().catch(err => {
+            console.error('Fullscreen error:', err);
+        });
+    } else {
+        document.exitFullscreen();
+    }
+}
+
+function updateStatus(status, variant = 'success') {
+    const badge = document.getElementById('statusBadge');
+    badge.textContent = status;
+    badge.className = `badge bg-${variant}`;
+}
+
+function showToast(message, type = 'success') {
+    const toast = document.getElementById('scanToast');
+    const toastMessage = document.getElementById('toastMessage');
+    const icon = toast.querySelector('.toast-header i');
+    
+    toastMessage.textContent = message;
+    
+    if (type === 'success') {
+        icon.className = 'fas fa-check-circle text-success me-2';
+    } else if (type === 'error') {
+        icon.className = 'fas fa-exclamation-circle text-danger me-2';
+    } else if (type === 'warning') {
+        icon.className = 'fas fa-exclamation-triangle text-warning me-2';
+    } else {
+        icon.className = 'fas fa-info-circle text-info me-2';
+    }
+    
+    const bsToast = new bootstrap.Toast(toast);
+    bsToast.show();
+}
+
+function playSuccessSound() {
+    try {
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBg==');
+        audio.volume = 0.3;
+        audio.play();
+    } catch (e) {}
+}
+
+// Show manual capture button when subject selected
+document.getElementById('subjectSelect').addEventListener('change', function() {
+    if (this.value) {
+        document.getElementById('manualCaptureBtn').style.display = 'block';
+    } else {
+        document.getElementById('manualCaptureBtn').style.display = 'none';
+    }
+});
+
+// Cleanup
+window.addEventListener('beforeunload', function() {
+    if (currentStream) {
+        currentStream.getTracks().forEach(track => track.stop());
+    }
+    if (cooldownInterval) {
+        clearInterval(cooldownInterval);
+    }
+});
+
+// Prevent accidental page refresh during processing
+window.addEventListener('beforeunload', function(e) {
+    if (isProcessing || capturedCount > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}Process Answer Sheet - AutoMark{% endblock %}
+
+{% block content %}
+<div style="margin-left: 30px; margin-right: 30px;">
+
+<!-- Page Header -->
+<div class="page-header" style="margin-top: 20px;">
+    <div class="d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                 style="width: 60px; height: 60px;">
+                <i class="fas fa-check fa-lg"></i>
+            </div>
+            <div>
+                <h2 class="mb-1">Review Extracted Marks</h2>
+                <p class="text-muted mb-0">Verify and edit the AI-extracted marks before saving</p>
+            </div>
+        </div>
+        <a href="{{ url_for('upload_sheet') }}" class="btn btn-outline-secondary btn-lg">
+            <i class="fas fa-arrow-left me-2"></i>Back to Upload
+        </a>
+    </div>
+</div>
+
+<div class="row" style="margin-top: 20px;">
+    <!-- Extracted Information -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-custom h-100">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Extracted Information</h6>
+            </div>
+            <div class="card-body">
+                {% if data.student %}
+                <div class="mb-3">
+                    <strong>Student Details:</strong>
+                    <ul class="list-unstyled mt-2">
+                        <li><i class="fas fa-user me-2"></i>{{ data.student.name or 'N/A' }}</li>
+                        <li><i class="fas fa-id-card me-2"></i>{{ data.student.roll_number or 'N/A' }}</li>
+                        <li><i class="fas fa-users me-2"></i>{{ data.student.class_group or 'N/A' }}</li>
+                    </ul>
+                </div>
+                {% endif %}
+                
+                {% if data.institution %}
+                <div class="mb-3">
+                    <strong>Institution:</strong>
+                    <ul class="list-unstyled mt-2">
+                        <li><i class="fas fa-university me-2"></i>{{ data.institution.name or 'N/A' }}</li>
+                        <li><i class="fas fa-map-marker-alt me-2"></i>{{ data.institution.location or 'N/A' }}</li>
+                    </ul>
+                </div>
+                {% endif %}
+                
+                {% if data.course %}
+                <div class="mb-3">
+                    <strong>Course:</strong>
+                    <ul class="list-unstyled mt-2">
+                        {% if data.course.name and data.course.name != 'N/A' %}
+                        <li><i class="fas fa-book me-2"></i>{{ data.course.name }}</li>
+                        {% endif %}
+                        {% if data.course.number and data.course.number != 'N/A' %}
+                        <li><i class="fas fa-hashtag me-2"></i>{{ data.course.number }}</li>
+                        {% endif %}
+                        {% if (not data.course.name or data.course.name == 'N/A') and (not data.course.number or data.course.number == 'N/A') %}
+                        <li><i class="fas fa-info-circle me-2"></i><em>No course information extracted</em></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if data.instructor %}
+                <div class="mb-3">
+                    <strong>Instructor:</strong>
+                    <ul class="list-unstyled mt-2">
+                        <li><i class="fas fa-chalkboard-teacher me-2"></i>{{ data.instructor or 'N/A' }}</li>
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if data.date %}
+                <div class="mb-3">
+                    <strong>Date:</strong>
+                    <ul class="list-unstyled mt-2">
+                        <li><i class="fas fa-calendar me-2"></i>{{ data.date or 'N/A' }}</li>
+                    </ul>
+                </div>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+    
+    <!-- Editable Marks -->
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-custom">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-edit me-2"></i>Question-wise Marks (Editable)</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('save_processed_sheet') }}" id="marksForm">
+                    <input type="hidden" name="subject_id" value="{{ subject_id }}">
+                    <input type="hidden" name="roll_number" value="{{ roll_number }}">
+                    <input type="hidden" name="image_filename" value="{{ image_filename }}">
+                    
+                    {% if data.marks %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-primary">
+                                <tr>
+                                    <th>Question</th>
+                                    <th>Part A</th>
+                                    <th>Part B</th>
+                                    <th>Part C</th>
+                                    <th>Part D</th>
+                                    <th>Part E</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for question, parts in data.marks.items() %}
+                                <tr>
+                                    <td><strong>{{ question.replace('_', ' ').title() }}</strong></td>
+                                    {% for part in ['A', 'B', 'C', 'D', 'E'] %}
+                                    <td>
+                                        <input type="text" 
+                                               class="form-control form-control-sm mark-input" 
+                                               name="mark_{{ question }}_{{ part }}" 
+                                               value="{{ parts[part] if parts[part] is not none else '' }}"
+                                               data-question="{{ question }}"
+                                               placeholder="0"
+                                               pattern="^\d*\.?\d*$"
+                                               title="Enter a valid number (decimals allowed)">
+                                    </td>
+                                    {% endfor %}
+                                    <td>
+                                        <span class="badge bg-primary question-total" id="total_{{ question }}">0</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot class="table-secondary">
+                                <tr>
+                                    <th>Column Totals</th>
+                                    <th><span class="badge bg-success" id="total_A">0</span></th>
+                                    <th><span class="badge bg-success" id="total_B">0</span></th>
+                                    <th><span class="badge bg-success" id="total_C">0</span></th>
+                                    <th><span class="badge bg-success" id="total_D">0</span></th>
+                                    <th><span class="badge bg-success" id="total_E">0</span></th>
+                                    <th><span class="badge bg-dark" id="grand_total">0</span></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        No marks data extracted. You can manually enter marks below:
+                    </div>
+                    <div class="row">
+                        {% for i in range(1, 9) %}
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Question {{ i }} Total:</label>
+                            <input type="text" class="form-control mark-input" 
+                                   name="mark_question_{{ i }}_total" 
+                                   placeholder="Enter marks"
+                                   pattern="^\d*\.?\d*$"
+                                   title="Enter a valid number (decimals allowed)">
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between align-items-center pt-4 border-top mt-4">
+                        <div>
+                            <button type="button" class="btn btn-outline-warning" onclick="clearAll()">
+                                <i class="fas fa-eraser me-2"></i>Clear All
+                            </button>
+                            <button type="button" class="btn btn-outline-info" onclick="calculateTotals()">
+                                <i class="fas fa-calculator me-2"></i>Recalculate
+                            </button>
+                        </div>
+                        <button type="submit" class="btn btn-success btn-lg">
+                            <i class="fas fa-save me-2"></i>Save Answer Sheet
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Validate number input - allow decimals, prevent negative
+function validateNumberInput(input) {
+    let value = input.value;
+    
+    // Remove any non-numeric characters except decimal point
+    value = value.replace(/[^\d.]/g, '');
+    
+    // Ensure only one decimal point
+    const parts = value.split('.');
+    if (parts.length > 2) {
+        value = parts[0] + '.' + parts.slice(1).join('');
+    }
+    
+    // Convert to number and check if negative
+    const numValue = parseFloat(value);
+    if (numValue < 0 || value.startsWith('-')) {
+        value = '';
+    }
+    
+    input.value = value;
+    return value;
+}
+
+// Calculate totals automatically
+function calculateTotals() {
+    // Column totals
+    const columns = ['A', 'B', 'C', 'D', 'E'];
+    let grandTotal = 0;
+    
+    columns.forEach(col => {
+        let colTotal = 0;
+        document.querySelectorAll(`input[name*="_${col}"]`).forEach(input => {
+            const value = parseFloat(input.value) || 0;
+            colTotal += value;
+        });
+        document.getElementById(`total_${col}`).textContent = colTotal.toFixed(1);
+        grandTotal += colTotal;
+    });
+    
+    // Question totals
+    document.querySelectorAll('[data-question]').forEach(input => {
+        const question = input.dataset.question;
+        let questionTotal = 0;
+        document.querySelectorAll(`input[name^="mark_${question}_"]`).forEach(qInput => {
+            questionTotal += parseFloat(qInput.value) || 0;
+        });
+        const totalElement = document.getElementById(`total_${question}`);
+        if (totalElement) {
+            totalElement.textContent = questionTotal.toFixed(1);
+        }
+    });
+    
+    document.getElementById('grand_total').textContent = grandTotal.toFixed(1);
+}
+
+// Clear all marks
+function clearAll() {
+    if (confirm('Are you sure you want to clear all marks?')) {
+        document.querySelectorAll('.mark-input').forEach(input => input.value = '');
+        calculateTotals();
+    }
+}
+
+// Form validation
+document.getElementById('marksForm').addEventListener('submit', function(e) {
+    let hasError = false;
+    document.querySelectorAll('.mark-input').forEach(input => {
+        if (input.value && isNaN(parseFloat(input.value))) {
+            hasError = true;
+            input.classList.add('is-invalid');
+        } else {
+            input.classList.remove('is-invalid');
+        }
+    });
+    
+    if (hasError) {
+        e.preventDefault();
+        alert('Please enter valid numbers in all mark fields');
+        return false;
+    }
+});
+
+// Auto-calculate on input change with validation
+document.addEventListener('DOMContentLoaded', function() {
+    calculateTotals();
+    
+    document.querySelectorAll('.mark-input').forEach(input => {
+        // Validate on input
+        input.addEventListener('input', function() {
+            validateNumberInput(this);
+            calculateTotals();
+        });
+        
+        // Validate on blur
+        input.addEventListener('blur', function() {
+            validateNumberInput(this);
+            calculateTotals();
+        });
+        
+        // Prevent negative sign
+        input.addEventListener('keydown', function(e) {
+            if (e.key === '-' || e.key === 'e' || e.key === 'E') {
+                e.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

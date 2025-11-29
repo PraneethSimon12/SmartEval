@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Add Subject - AutoMark{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-xl-8 col-lg-10">
+        <!-- Page Header -->
+        <div class="d-flex align-items-center mb-4">
+            <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                 style="width: 50px; height: 50px;">
+                <i class="fas fa-plus fa-lg"></i>
+            </div>
+            <div>
+                <h2 class="mb-1">Add New Subject</h2>
+                <p class="text-muted mb-0">Create a subject that can be used by all teachers</p>
+            </div>
+        </div>
+
+        <!-- Subject Form -->
+        <div class="card shadow-custom">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label for="subject_name" class="form-label fw-semibold">
+                                <i class="fas fa-book me-2 text-primary"></i>Subject Name
+                            </label>
+                            <input type="text" class="form-control form-control-lg" 
+                                   id="subject_name" name="subject_name" 
+                                   placeholder="Enter subject name" required>
+                            <div class="form-text">e.g., Mathematics, Physics, Chemistry</div>
+                        </div>
+
+                        <div class="col-md-6 mb-4">
+                            <label for="subject_code" class="form-label fw-semibold">
+                                <i class="fas fa-code me-2 text-primary"></i>Subject Code
+                            </label>
+                            <input type="text" class="form-control form-control-lg" 
+                                   id="subject_code" name="subject_code" 
+                                   placeholder="Enter subject code" required>
+                            <div class="form-text">e.g., MATH101, PHY201, CHEM301</div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label for="exam_type" class="form-label fw-semibold">
+                                <i class="fas fa-clipboard-list me-2 text-primary"></i>Exam Type
+                            </label>
+                            <select class="form-select form-select-lg" id="exam_type" name="exam_type" required>
+                                <option value="" disabled selected>Select exam type</option>
+                                <option value="midterm">Mid-Term Examination</option>
+                                <option value="final">Final Examination</option>
+                                <option value="quiz">Quiz</option>
+                                <option value="assignment">Assignment</option>
+                                <option value="test">Class Test</option>
+                                <option value="practical">Practical Exam</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 mb-4">
+                            <label for="max_marks" class="form-label fw-semibold">
+                                <i class="fas fa-star me-2 text-primary"></i>Maximum Marks
+                            </label>
+                            <input type="number" class="form-control form-control-lg" 
+                                   id="max_marks" name="max_marks" 
+                                   min="1" max="1000" placeholder="100" required>
+                            <div class="form-text">Total marks for this subject</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="marking_scheme" class="form-label fw-semibold">
+                            <i class="fas fa-list-alt me-2 text-primary"></i>Marking Scheme
+                        </label>
+                        <textarea class="form-control" id="marking_scheme" name="marking_scheme" 
+                                  rows="5" placeholder="Describe the marking distribution..." required></textarea>
+                        <div class="form-text">
+                            <i class="fas fa-lightbulb me-1 text-warning"></i>
+                            Provide details about how marks are distributed across different sections or questions
+                        </div>
+                    </div>
+
+                    <!-- Info Card -->
+                    <div class="alert alert-light border border-primary" role="alert">
+                        <div class="d-flex align-items-start">
+                            <i class="fas fa-info-circle text-primary me-3 mt-1"></i>
+                            <div>
+                                <h6 class="alert-heading mb-2">Subject Availability</h6>
+                                <p class="mb-0">Once created, this subject will be available to all teachers for uploading answer sheets and processing marks.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex justify-content-between align-items-center pt-3">
+                        <a href="{{ url_for('subjects') }}" class="btn btn-outline-secondary btn-lg">
+                            <i class="fas fa-arrow-left me-2"></i>Back to Subjects
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-lg px-4">
+                            <i class="fas fa-save me-2"></i>Create Subject
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-generate subject code based on subject name
+    const subjectName = document.getElementById('subject_name');
+    const subjectCode = document.getElementById('subject_code');
+    
+    subjectName.addEventListener('input', function() {
+        if (!subjectCode.value) {
+            const name = this.value.toUpperCase().replace(/[^A-Z]/g, '').substring(0, 4);
+            if (name.length >= 3) {
+                subjectCode.value = name + '101';
+            }
+        }
+    });
+    
+    // Form validation feedback
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        if (!form.checkValidity()) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        form.classList.add('was-validated');
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.env
+*.env
+
+# Virtual envs
+.venv/
+venv/
+
+# OS/Editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# App data
+automark.db
+static/uploads/
+uploads/
+*.xlsx
+*.pdf
+
+# Logs
+*.log
