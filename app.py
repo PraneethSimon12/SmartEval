@@ -97,6 +97,7 @@ def get_db_connection():
     # This enables accessing columns by name (row['id']) AND index (row[0])
     conn.row_factory = sqlite3.Row 
     return conn
+
 # --- 2. DATABASE SETUP ---
 def init_db():
     """Initialize the database tables."""
@@ -172,6 +173,16 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
             return redirect(url_for('login'))
+        conn = get_db_connection()
+        # Check if the user actually exists in the current DB (it might have been wiped)
+        user = conn.execute("SELECT id FROM users WHERE id = ?", (session['user_id'],)).fetchone()
+        conn.close()
+
+        if not user:
+            session.clear()
+            flash('Session expired (Server Restarted). Please login again.', 'warning')
+            return redirect(url_for('login'))
+        
         return f(*args, **kwargs)
     return decorated_function
 
@@ -611,7 +622,7 @@ def save_processed_sheet():
                 except ValueError:
                     pass
     
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection() 
     c = conn.cursor()
     c.execute('''INSERT INTO answer_sheets 
                  (teacher_id, subject_id, roll_number, sheet_image, extracted_marks, total_marks, processed_at, student_name)
@@ -704,7 +715,7 @@ def update_sheet_marks():
 @app.route('/view_sheets')
 @login_required
 def view_sheets():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection() 
     c = conn.cursor()
     
     if session.get('role') == 'admin':
