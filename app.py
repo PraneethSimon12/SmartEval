@@ -40,10 +40,24 @@ except ModuleNotFoundError:
     docscanner = None
 
 # Initialize Flask App
+# app = Flask(__name__)
+# app.config['SECRET_KEY'] = 'your-secret-key-here-change-in-production'
+# app.config['UPLOAD_FOLDER'] = 'static/uploads'
+# app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'your-secret-key-here-change-in-production'
-app.config['UPLOAD_FOLDER'] = 'static/uploads'
-app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB max file size
+app.config['SECRET_KEY'] = os.getenv("SECRET_KEY", "dev-secret-change-me")
+
+# Vercel serverless: only /tmp is writable
+IS_VERCEL = bool(os.getenv("VERCEL"))
+
+UPLOAD_DIR = "/tmp/uploads" if IS_VERCEL else os.path.join("static", "uploads")
+DB_PATH = "/tmp/automark.db" if IS_VERCEL else "automark.db"
+
+app.config["UPLOAD_FOLDER"] = UPLOAD_DIR
+app.config["DB_PATH"] = DB_PATH
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16MB
+
 
 # Load Environment Variables
 load_dotenv()
@@ -75,7 +89,9 @@ os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 
 # --- DATABASE SETUP ---
 def init_db():
-    conn = sqlite3.connect('automark.db')
+    init_db()
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     
     # Users table
@@ -343,7 +359,8 @@ def login():
         username = request.form['username']
         password = request.form['password']
         
-        conn = sqlite3.connect('automark.db')
+        conn = sqlite3.connect(app.config["DB_PATH"])
+
         c = conn.cursor()
         c.execute("SELECT * FROM users WHERE username=? AND status='approved'", (username,))
         user = c.fetchone()
@@ -381,7 +398,8 @@ def signup():
         password_hash = generate_password_hash(password)
         
         try:
-            conn = sqlite3.connect('automark.db')
+            conn = sqlite3.connect(app.config["DB_PATH"])
+
             c = conn.cursor()
             c.execute('''INSERT INTO users (username, email, password_hash, teacher_id, full_name, id_card_photo) 
                          VALUES (?, ?, ?, ?, ?, ?)''',
@@ -404,7 +422,8 @@ def logout():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -487,7 +506,8 @@ def dashboard():
 @app.route('/subjects')
 @login_required
 def subjects():
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("""
         SELECT s.*, u.full_name 
@@ -510,7 +530,8 @@ def add_subject():
         sheet_pattern = request.form.get('sheet_pattern', 'standard_8q')
         
         try:
-            conn = sqlite3.connect('automark.db')
+            conn = sqlite3.connect(app.config["DB_PATH"])
+
             c = conn.cursor()
             c.execute('''INSERT INTO subjects (subject_name, subject_code, exam_type, max_marks, sheet_pattern, created_by)
                          VALUES (?, ?, ?, ?, ?, ?)''',
@@ -639,7 +660,8 @@ def upload_sheet():
                              subject_id=subject_id)
     
     else:
-        conn = sqlite3.connect('automark.db')
+        conn = sqlite3.connect(app.config["DB_PATH"])
+
         c = conn.cursor()
         c.execute("SELECT * FROM subjects ORDER BY subject_name")
         subjects = c.fetchall()
@@ -670,7 +692,8 @@ def save_processed_sheet():
                 except ValueError:
                     pass
     
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute('''INSERT INTO answer_sheets 
                  (teacher_id, subject_id, roll_number, sheet_image, extracted_marks, total_marks, processed_at, student_name)
@@ -695,7 +718,8 @@ def save_batch_sheets():
     
     try:
         sheets = json.loads(sheets_data)
-        conn = sqlite3.connect('automark.db')
+        conn = sqlite3.connect(app.config["DB_PATH"])
+
         c = conn.cursor()
         
         for sheet in sheets:
@@ -739,7 +763,8 @@ def update_sheet_marks():
                 except ValueError:
                     pass
     
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     
     if session.get('role') != 'admin':
@@ -763,7 +788,8 @@ def update_sheet_marks():
 @app.route('/view_sheets')
 @login_required
 def view_sheets():
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -793,7 +819,8 @@ def view_sheets():
 @login_required
 def export_all_sheets():
     """Export all sheets to Excel with DETAILED question-wise marks"""
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -942,7 +969,8 @@ def export_all_sheets():
 @login_required
 def export_all_sheets_pdf():
     """Export all sheets to PDF with DETAILED question-wise marks"""
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -1101,7 +1129,8 @@ def export_all_sheets_pdf():
 @login_required
 def export_single_sheet_excel(sheet_id):
     """Export single sheet with detailed marks to Excel"""
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("""
         SELECT a.id, a.teacher_id, a.subject_id, a.roll_number, a.sheet_image, 
@@ -1214,7 +1243,8 @@ def export_single_sheet_excel(sheet_id):
 @login_required
 def export_single_sheet_pdf(sheet_id):
     """Export single sheet with detailed marks to PDF"""
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("""
         SELECT a.id, a.teacher_id, a.subject_id, a.roll_number, a.sheet_image, 
@@ -1321,7 +1351,8 @@ def export_single_sheet_pdf(sheet_id):
 @login_required
 @admin_required
 def admin_users():
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("SELECT * FROM users WHERE role='teacher' ORDER BY created_at DESC")
     users = c.fetchall()
@@ -1332,7 +1363,8 @@ def admin_users():
 @login_required
 @admin_required
 def approve_user(user_id):
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("UPDATE users SET status='approved' WHERE id=?", (user_id,))
     conn.commit()
@@ -1344,7 +1376,8 @@ def approve_user(user_id):
 @login_required
 @admin_required
 def reject_user(user_id):
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("UPDATE users SET status='rejected' WHERE id=?", (user_id,))
     conn.commit()
@@ -1443,7 +1476,8 @@ def process_document_background(image_data, subject_id, user_id):
                                         total_marks += float(val)
                 
                 # Save to database
-                conn = sqlite3.connect('automark.db')
+                conn = sqlite3.connect(app.config["DB_PATH"])
+
                 c = conn.cursor()
                 c.execute('''INSERT INTO answer_sheets 
                              (teacher_id, subject_id, roll_number, sheet_image, extracted_marks, total_marks, processed_at, student_name)
@@ -1476,7 +1510,8 @@ def process_document_background(image_data, subject_id, user_id):
 @login_required
 def smart_scan():
     """Smart camera scanning page"""
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("SELECT * FROM subjects ORDER BY subject_name")
     subjects = c.fetchall()
@@ -1569,7 +1604,8 @@ def scan_status():
     can_process = time_since_last >= PROCESSING_COOLDOWN
     
     # Get recent scans
-    conn = sqlite3.connect('automark.db')
+    conn = sqlite3.connect(app.config["DB_PATH"])
+
     c = conn.cursor()
     c.execute("""
         SELECT roll_number, student_name, total_marks, processed_at 
