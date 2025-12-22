@@ -93,7 +93,7 @@ else:
 
 def get_db_connection():
     """Get a DB connection that returns dictionary-like rows."""
-    conn = get_db_connection()
+    conn = sqlite3.connect(app.config['DB_PATH']) 
     # This enables accessing columns by name (row['id']) AND index (row[0])
     conn.row_factory = sqlite3.Row 
     return conn
