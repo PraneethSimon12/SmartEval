@@ -20,6 +20,7 @@ import openpyxl
 from queue import Queue
 from datetime import datetime
 from io import BytesIO
+import tempfile
 
 # ReportLab Imports for PDF
 from reportlab.lib.pagesizes import letter, A3, landscape
