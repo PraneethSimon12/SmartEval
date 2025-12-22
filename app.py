@@ -93,7 +93,7 @@ else:
 
 def get_db_connection():
     """Get a DB connection that returns dictionary-like rows."""
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     # This enables accessing columns by name (row['id']) AND index (row[0])
     conn.row_factory = sqlite3.Row 
     return conn
@@ -103,7 +103,7 @@ def init_db():
     """Initialize the database tables."""
     try:
         # Connect to the correct path (handles /tmp for Vercel)
-        conn = sqlite3.connect(app.config["DB_PATH"])
+        conn = get_db_connection()
         c = conn.cursor()
         
         # Users table
@@ -316,7 +316,7 @@ def login():
         username = request.form['username']
         password = request.form['password']
         
-        conn = sqlite3.connect(app.config["DB_PATH"])
+        conn = get_db_connection()
         c = conn.cursor()
         c.execute("SELECT * FROM users WHERE username=? AND status='approved'", (username,))
         user = c.fetchone()
@@ -354,7 +354,7 @@ def signup():
         password_hash = generate_password_hash(password)
         
         try:
-            conn = sqlite3.connect(app.config["DB_PATH"])
+            conn = get_db_connection()
             c = conn.cursor()
             c.execute('''INSERT INTO users (username, email, password_hash, teacher_id, full_name, id_card_photo) 
                          VALUES (?, ?, ?, ?, ?, ?)''',
@@ -377,7 +377,7 @@ def logout():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -456,7 +456,7 @@ def dashboard():
 @app.route('/subjects')
 @login_required
 def subjects():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     c.execute("""
         SELECT s.*, u.full_name 
@@ -479,7 +479,7 @@ def add_subject():
         sheet_pattern = request.form.get('sheet_pattern', 'standard_8q')
         
         try:
-            conn = sqlite3.connect(app.config["DB_PATH"])
+            conn = get_db_connection()
             c = conn.cursor()
             c.execute('''INSERT INTO subjects (subject_name, subject_code, exam_type, max_marks, sheet_pattern, created_by)
                          VALUES (?, ?, ?, ?, ?, ?)''',
@@ -592,7 +592,7 @@ def upload_sheet():
                              subject_id=subject_id)
     
     else:
-        conn = sqlite3.connect(app.config["DB_PATH"])
+        conn = get_db_connection()
         c = conn.cursor()
         c.execute("SELECT * FROM subjects ORDER BY subject_name")
         subjects = c.fetchall()
@@ -647,7 +647,7 @@ def save_batch_sheets():
     
     try:
         sheets = json.loads(sheets_data)
-        conn = sqlite3.connect(app.config["DB_PATH"])
+        conn = get_db_connection()
         c = conn.cursor()
         
         for sheet in sheets:
@@ -691,7 +691,7 @@ def update_sheet_marks():
                 except ValueError:
                     pass
     
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     
     if session.get('role') != 'admin':
@@ -743,7 +743,7 @@ def view_sheets():
 @app.route('/export_all_sheets')
 @login_required
 def export_all_sheets():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -859,7 +859,7 @@ def export_all_sheets():
 @app.route('/export_all_sheets_pdf')
 @login_required
 def export_all_sheets_pdf():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     
     if session.get('role') == 'admin':
@@ -987,7 +987,7 @@ def export_all_sheets_pdf():
 @login_required
 @admin_required
 def admin_users():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     c.execute("SELECT * FROM users WHERE role='teacher' ORDER BY created_at DESC")
     users = c.fetchall()
@@ -998,7 +998,7 @@ def admin_users():
 @login_required
 @admin_required
 def approve_user(user_id):
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     c.execute("UPDATE users SET status='approved' WHERE id=?", (user_id,))
     conn.commit()
@@ -1010,7 +1010,7 @@ def approve_user(user_id):
 @login_required
 @admin_required
 def reject_user(user_id):
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     c.execute("UPDATE users SET status='rejected' WHERE id=?", (user_id,))
     conn.commit()
@@ -1081,7 +1081,7 @@ def process_document_background(image_data, subject_id, user_id):
                                         marks[f'question_{q_num}_{part}'] = float(val)
                                         total_marks += float(val)
                 
-                conn = sqlite3.connect(app.config["DB_PATH"])
+                conn = get_db_connection()
                 c = conn.cursor()
                 c.execute('''INSERT INTO answer_sheets 
                              (teacher_id, subject_id, roll_number, sheet_image, extracted_marks, total_marks, processed_at, student_name)
@@ -1110,7 +1110,7 @@ def process_document_background(image_data, subject_id, user_id):
 @app.route('/smart_scan')
 @login_required
 def smart_scan():
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     c.execute("SELECT * FROM subjects ORDER BY subject_name")
     subjects = c.fetchall()
@@ -1189,7 +1189,7 @@ def scan_status():
     time_since_last = current_time - last_processed_time
     can_process = time_since_last >= PROCESSING_COOLDOWN
     
-    conn = sqlite3.connect(app.config["DB_PATH"])
+    conn = get_db_connection()
     c = conn.cursor()
     c.execute("""
         SELECT roll_number, student_name, total_marks, processed_at 
